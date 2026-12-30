@@ -42,6 +42,18 @@ const monday = z.iso.date().refine((d) => day(d) === 0);
 const slot = z.object({
   id: z.uuid(),
   base: lesson,
+  percent: z.int().min(0).max(100).optional(),
+  manual: z.int().min(0).max(10000).nullable().optional(),
+  marks: z
+    .record(
+      monday,
+      z.union([
+        z.literal("present"),
+        z.literal("absent"),
+        z.int().min(0).max(1440),
+      ]),
+    )
+    .optional(),
   once: monday.optional(),
   from: z.iso.date().optional(),
   until: z.iso.date().optional(),
@@ -52,6 +64,7 @@ const period = z
     name: label,
     from: z.iso.date().optional(),
     until: z.iso.date().optional(),
+    anchor: monday.optional(),
     slots: z.array(slot),
   })
   .refine(
@@ -126,6 +139,16 @@ export function restore(input: unknown): State {
         return {
           id: crypto.randomUUID(),
           base,
+          percent: p.percent,
+          manual: p.manual,
+          marks: Object.fromEntries(
+            Object.entries(p.marks)
+              .filter(([, h]) => h >= 0)
+              .map(([d, h]) => [
+                week(d),
+                h === 0 ? "present" : h === p.hours ? "absent" : h * 60,
+              ]),
+          ),
           from: c.start,
           until: c.end,
           exceptions,

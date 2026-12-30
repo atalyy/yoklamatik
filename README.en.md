@@ -20,7 +20,7 @@ Select a date header for day view. Use the three-dot menu to show weekends, expo
 
 Settings lets you export all terms as unencrypted JSON. Restoring replaces the current schedule. There is no account sync. Back up before clearing browser data.
 
-Existing v0.1.0 courses are imported on first launch into a separate localStorage key. The original data stays untouched. The importer derives end times from weekly hours and caps them at midnight. Keep old JSON files for historical attendance data, which is outside the new schedule backup.
+Existing v0.1.0 courses are imported on first launch into a separate localStorage key. The original data stays untouched. The importer derives end times from weekly hours and caps them at midnight. Backups include attendance and manual allowances. Previously migrated schedules recover attendance only for unique exact matches in the original local data.
 
 On iPhone choose Add to Home Screen in Safari’s share sheet. On Android choose Install app from Chrome’s menu. Close all app tabs and reopen if a previous version is still cached.
 
@@ -38,7 +38,7 @@ npm run preview -- --port 4191
 
 With preview running, run `npx playwright install chromium` then `node check.mjs` in a second terminal. The browser checks use an isolated profile and refresh the sample screenshots.
 
-The recurrence engine in `src/schedule.ts` resolves a series into dated sessions. A stable series ID plus the Monday of the week identifies each occurrence across moves and edits. Future attendance records can reference those IDs independently of the calendar view. The legacy model remains in `src/model.ts` for import and regression tests.
+The recurrence engine in `src/schedule.ts` resolves a series into dated sessions. A stable series ID plus the Monday of the week identifies each occurrence across moves and edits. Attendance records use those IDs independently of the calendar view. The legacy model remains in `src/model.ts` for import and regression tests.
 
 Set GitHub Pages to GitHub Actions. Pushes to main run tests, build and deploy. Adjust Vite base if the repository name changes.
 

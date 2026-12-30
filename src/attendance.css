@@ -1,0 +1,131 @@
+.page.roll {
+  max-width: 1080px;
+  padding-bottom: 90px;
+  overflow-wrap: anywhere;
+}
+.roll header,
+.rollLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rollGrid,
+.rollStats,
+.rollCard dl,
+.rollButtons {
+  display: grid;
+  gap: 14px;
+}
+.rollGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 405px), 1fr));
+  align-items: start;
+}
+.rollCard,
+.rollStats {
+  border: 1px solid var(--line);
+  padding: 18px;
+  border-radius: 14px;
+  min-width: 0;
+}
+.rollStats,
+.rollCard dl {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--panel);
+}
+.roll dt,
+.roll label {
+  font-size: 12px;
+  color: var(--sub);
+}
+.roll dd {
+  font-size: 21px;
+  font-weight: 610;
+  margin-top: 3px;
+}
+.rollCard header i {
+  height: 36px;
+  width: 5px;
+  border-radius: 6px;
+  flex: none;
+}
+.rollCard header div {
+  flex: 1;
+}
+.rollCard header label {
+  flex: none;
+}
+.rollCard dl {
+  padding: 12px 9px;
+  gap: 5px;
+  border-radius: 9px;
+  margin: 16px 0 10px;
+}
+.rollCard dd {
+  font-size: 15px;
+}
+.rollLine {
+  font-size: 13px;
+  min-height: 27px;
+}
+.rollTrack {
+  background: var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 6px 0;
+}
+.rollTrack div {
+  height: 8px;
+}
+.rollCard strong {
+  font-size: 12px;
+}
+.rollCard > label {
+  display: block;
+  margin: 16px 0 3px;
+}
+.rollLine button {
+  font-size: 12px;
+  padding: 3px;
+}
+.rollButtons {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.rollButtons button {
+  font-size: 12px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 2px;
+  border: 1px solid var(--line);
+}
+.rollButtons button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--soft);
+  border-color: var(--accent);
+}
+.rollButtons button:disabled {
+  opacity: 0.45;
+  background: var(--panel);
+  color: var(--sub);
+}
+@media (max-width: 620px) {
+  .rollStats,
+  .rollCard dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rollCard {
+    padding: 12px;
+  }
+  .rollCard dl {
+    gap: 9px;
+    padding: 12px;
+  }
+  .rollStats {
+    padding: 14px;
+  }
+  nav button:first-child {
+    min-width: 86px;
+  }
+}

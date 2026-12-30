@@ -38,6 +38,36 @@ try {
   await field("Derslik / Amfi").fill("B-203");
   await save();
   await lesson.waitFor();
+  await click("Yoklama");
+  const card = p.locator(".rollCard");
+  assert.match(await card.innerText(), /Yazılım/);
+  await field("Devam zorunluluğu").selectOption("80");
+  await field("Oturum").selectOption({ index: 0 });
+  await click("Katılmadım");
+  assert.match(await card.innerText(), /1,5 sa/);
+  await p.reload();
+  await click("Yoklama");
+  assert.equal(await field("Devam zorunluluğu").inputValue(), "80");
+  await field("Oturum").selectOption({ index: 0 });
+  assert.equal(
+    await card.locator("[aria-pressed=true]").innerText(),
+    "Katılmadım",
+  );
+  await click("Ders iptal");
+  assert.match(await card.innerText(), /19,5 sa/);
+  await click("İptali kaldır");
+  await click("Derse katıldım");
+  assert.match(await p.locator(".rollStats").innerText(), /%100/);
+  await click("Temizle");
+  await field("Oturum").selectOption({ index: 13 });
+  assert(await card.getByRole("button", { name: "Katılmadım" }).isDisabled());
+  await p.setViewportSize({ width: 360, height: 760 });
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  await p.screenshot({ path: "test-results/roll.png", fullPage: true });
+  await p.setViewportSize({ width: 1440, height: 970 });
+  await click("Ders Programı");
   await click("Sonraki hafta");
   await lesson.click();
   await field("Tekrar").selectOption("once");
@@ -136,13 +166,11 @@ try {
   ];
   json.weekends = false;
   await click("Ayarlar");
-  await p
-    .locator("#file")
-    .setInputFiles({
-      name: "dersler.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(json)),
-    });
+  await p.locator("#file").setInputFiles({
+    name: "dersler.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(json)),
+  });
   await lesson.waitFor();
   await shot("masaustu");
   await click("Seçenekler");

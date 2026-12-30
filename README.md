@@ -17,11 +17,18 @@ Yoklamatik üniversite öğrencileri için haftalık ders programıdır. Kayıt 
 - Bir gün başlığına dokunarak günlük görünüme geç. Üç nokta menüsünden hafta sonunu açabilir, seçili haftayı PNG olarak indirebilir veya yazdırabilirsin. Çıktı hafta sonu tercihine uyar.
 - Dönem adına dokunarak yeni dönem oluştur veya etkin dönemin tarihlerini düzenle. Tarihler boş bırakılırsa haftalık tekrarlar sınırsızdır. Tek oturum gece yarısından sonraya uzanamaz.
 
+## Yoklama
+
+- Aynı ad, kod ve türdeki oturumlar tek kartta toplanır. Oturum listesinden tarih seçerek kaydı değiştir veya temizle. İptaller takvime de yansır.
+- Genel devam oranı, katıldığın sürenin işaretlediğin toplam süreye oranıdır. Devamsızlık oranı, kaçırdığın sürenin iptaller hariç planlanan süreye oranıdır. Hak kullanımı ise kaçırdığın sürenin devamsızlık hakkına oranıdır. Hesaplar dakika üzerinden yapılır.
+- Devam zorunluluğu başlangıçta %70’tir. Hak kullanımında %60 sarı, %80 turuncu, %100 kırmızı eşiğidir. %80 ve üzeri risklidir.
+- Kesin toplamlar için dönem tarihlerini gir. Tarihsiz haftalık programda ilk hesaplama, seçili haftadan altı hafta önce başlayan 14 haftayı kapsar. Tarihli kayıtlar ve sonraki haftalar bu aralığı genişletebilir.
+
 ## Veriler ve kurulum
 
 Ayarlar bölümünden tüm dönemlerin JSON yedeğini indir. Yedek şifrelenmez. Geri yükleme mevcut programları değiştirir. Cihazlar arasında eşitleme yoktur. Site verilerini silmeden önce yedek al.
 
-Eski v0.1.0 programları ilk açılışta ayrı bir anahtara aktarılır. Eski kayıtlar değiştirilmez. Eski derslerde bitiş saati, başlangıca haftalık saat eklenerek en geç gece yarısı olacak şekilde hesaplanır. Önceki sürümün yoklama kayıtları yeni program yedeğine dahil değildir. Eski JSON dosyalarını sakla.
+Eski v0.1.0 programları ilk açılışta ayrı bir anahtara aktarılır. Eski kayıtlar değiştirilmez. Eski derslerde bitiş saati, başlangıca haftalık saat eklenerek en geç gece yarısı olacak şekilde hesaplanır. Yoklamalar ve manuel haklar yeni yedeklere dahildir. Daha önce aktarılmış programlarda eski yerel kayıttan yalnızca tekil ve tam eşleşen derslerin yoklamaları alınır.
 
 iPhone’da Safari paylaşım menüsünden **Ana Ekrana Ekle**, Android’de Chrome menüsünden **Uygulamayı yükle** seçeneğini kullan. Önceki sürümü görüyorsan açık uygulama sekmelerini kapatıp yeniden aç.
 
@@ -39,7 +46,7 @@ npm run preview -- --port 4191
 
 Önizleme açıkken ikinci terminalde `npx playwright install chromium` ve ardından `node check.mjs` çalıştır. Tarayıcı testi ayrı bir profilde örnek verilerle çalışır ve ekran görüntülerini yeniler.
 
-`src/schedule.ts` haftalık kayıtları tarihlere dönüştürür. Her oturumun kimliği kalıcı kayıt kimliği ve haftanın pazartesi tarihinden oluşur. Haftaya özel değişikliklerde bu kimlik korunur. İleride yoklama kayıtları bu kimliğe bağlanabilir. Önceki veri modeli `src/model.ts` içinde aktarım ve geriye dönük testler için korunur.
+`src/schedule.ts` haftalık kayıtları tarihlere dönüştürür. Her oturumun kimliği kalıcı kayıt kimliği ve haftanın pazartesi tarihinden oluşur. Haftaya özel değişikliklerde bu kimlik korunur. Yoklamalar bu kimliğe bağlıdır. Önceki veri modeli `src/model.ts` içinde aktarım ve geriye dönük testler için korunur.
 
 GitHub Pages kaynağı GitHub Actions olmalıdır. main dalına gönderim test, derleme ve yayını başlatır. Depo adı değişirse Vite base yolunu güncelle.
 

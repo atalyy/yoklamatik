@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  ClipboardCheck,
   CalendarDays,
   BookOpen,
   Settings,
@@ -43,12 +44,17 @@ import { Calendar, Mini, seq } from "./Calendar";
 import { renderWeek, download } from "./export";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
-const pages = ["Ders Programı", "Derslerim", "Ayarlar"];
+import { Attendance } from "./Attendance";
+import { prepare } from "./tracking";
+const pages = ["Ders Programı", "Yoklama", "Derslerim", "Ayarlar"];
 function read() {
   const raw =
     localStorage.getItem(key) ?? localStorage.getItem("yoklamatik-v1");
   const state = raw ? restore(JSON.parse(raw)) : initial();
-  if (!localStorage.getItem(key))
+  if (
+    prepare(state, localStorage.getItem("yoklamatik-v1")) ||
+    !localStorage.getItem(key)
+  )
     localStorage.setItem(key, JSON.stringify(state));
   return state;
 }
@@ -118,6 +124,7 @@ function App({ seed }: { seed: State }) {
   function update(patch: Partial<State>) {
     try {
       const d = schedule.parse({ ...state, ...patch });
+      prepare(d, null, w);
       localStorage.setItem(key, JSON.stringify(d));
       set(d);
       return true;
@@ -314,7 +321,7 @@ function App({ seed }: { seed: State }) {
         {brand}
         {switcher}
         <nav>
-          {[CalendarDays, BookOpen, Settings].map((Icon, i) => (
+          {[CalendarDays, ClipboardCheck, BookOpen, Settings].map((Icon, i) => (
             <button
               key={i}
               className={page === i ? "active" : ""}
@@ -417,6 +424,14 @@ function App({ seed }: { seed: State }) {
             />
           </>
         ) : page === 1 ? (
+          <Attendance
+            term={term}
+            today={today}
+            change={change}
+            dates={() => show("period")}
+            program={() => navigate(0)}
+          />
+        ) : page === 2 ? (
           <div className="page">
             <header>
               <h1>Derslerim</h1>
