@@ -24,7 +24,7 @@ try {
     assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
   };
   await p.goto(url);
-  await click("Örnek dönemle keşfet");
+  await p.getByRole("dialog").getByText("Örnek dönemi aç").click();
   await snap("masaustu");
   await p.setViewportSize({ width: 390, height: 844 });
   await snap("mobil");
@@ -60,7 +60,7 @@ try {
   await press("Kısmen katıldım");
   await press("Kaydet");
   await q.reload();
-  await q.getByText("1 / 12 saat kullanıldı").waitFor();
+  await q.getByText("1 / 12").waitFor();
   await q.locator(".session").last().click();
   await press("Ders iptal edildi");
   await press("Kaydet");
@@ -85,7 +85,9 @@ try {
   );
   await press("Dönemleri yönet");
   await press("Yeni döneme geç");
-  await q.getByText("İlk dersini ekle").waitFor();
+  await q
+    .getByText("Ders eklediğinde kalan hakkını burada görebilirsin.")
+    .waitFor();
   await press("Ayarlar");
   await q.locator("#restore").setInputFiles(backup);
   await q.locator(".course").first().click();
@@ -95,7 +97,9 @@ try {
   await q.getByRole("heading", { name: "Türkçe" }).waitFor();
   await press("Düzenle");
   await press("Sil");
-  await q.getByText("İlk dersini ekle").waitFor();
+  await q
+    .getByText("Ders eklediğinde kalan hakkını burada görebilirsin.")
+    .waitFor();
   console.log(
     "OK: onboarding, CRUD, partial, cancel, holiday, stats, CSV, archive, JSON restore",
   );

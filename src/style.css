@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 body {
   margin: 0;
   font:
@@ -6,12 +6,12 @@ body {
     sans-serif;
 }
 .app {
-  --bg: #f6f7fc;
+  --bg: #fafafb;
   --card: white;
   --ink: #181d39;
   --sub: #69728b;
   --line: #e6e8f2;
-  --accent: #6746eb;
+  --accent: #5940bf;
   --soft: #f0edff;
   --green: #13b681;
   --yellow: #e8b321;
@@ -53,7 +53,7 @@ button {
   font-weight: 550;
   transition: 0.18s;
   color: inherit;
-  border-radius: 10px;
+  border-radius: 7px;
 }
 button:hover {
   color: var(--accent);
@@ -74,7 +74,7 @@ h2,
 h3,
 b,
 .brand {
-  font-weight: 670;
+  font-weight: 600;
   letter-spacing: -0.025em;
 }
 h1 {
@@ -111,13 +111,12 @@ p {
 .primary,
 .secondary,
 .danger {
-  padding: 12px 18px;
+  padding: 10px 15px;
   white-space: nowrap;
 }
 .primary {
-  background: #6848eb;
+  background: #5940bf;
   color: white;
-  box-shadow: 0 3px 7px #5334df21;
 }
 .primary:hover {
   background: #5835df;
@@ -196,16 +195,6 @@ nav button,
 .bottom {
   margin-top: auto;
 }
-.bottom p {
-  display: flex;
-  gap: 7px;
-  font-size: 12px;
-  padding: 17px 10px 0;
-  border-top: 1px solid var(--line);
-}
-.bottom p svg {
-  width: 16px;
-}
 main {
   margin-left: 234px;
   padding: 40px clamp(24px, 4vw, 80px);
@@ -220,47 +209,17 @@ main {
 .card,
 dialog {
   background: var(--card);
-  border-radius: 19px;
+  border-radius: 12px;
   border: 1px solid var(--line);
   padding: 23px;
   box-shadow: 0 3px 6px #25347804;
   min-width: 0;
 }
-.metrics,
+
 .columns,
 .fields {
   display: grid;
   gap: 20px;
-}
-.metrics {
-  grid-template-columns: repeat(4, 1fr);
-  margin-bottom: 24px;
-  gap: 16px;
-}
-.metrics button {
-  justify-content: start;
-  text-align: left;
-  gap: 15px;
-  padding: 21px 18px;
-}
-.metrics button:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent);
-}
-.metrics b {
-  font-size: 27px;
-  line-height: 1.25;
-  margin-top: 4px;
-}
-.metrics small {
-  font-size: 13px;
-  font-weight: 520;
-}
-em {
-  font-size: 14px;
-  font-style: normal;
-  color: var(--sub);
-  font-weight: 500;
 }
 .columns {
   grid-template-columns: minmax(0, 1.32fr) minmax(340px, 1fr);
@@ -296,11 +255,6 @@ em {
 .badge svg {
   width: 22px;
   height: 22px;
-}
-.metrics .badge {
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
 }
 .course,
 .session {
@@ -539,56 +493,14 @@ main > div > input[type="date"] {
   padding: 0 0 5px;
   color: var(--ink);
 }
-.art {
-  background:
-    radial-gradient(circle at 24% 30%, #dcd3ff 3%, transparent 3.3%),
-    radial-gradient(circle at 80% 70%, #bda9ff 2%, transparent 2.4%),
-    linear-gradient(135deg, #f2efff, #ded9ff);
-  height: 156px;
-  border-radius: 16px;
-  display: grid;
-  place-items: center;
-  position: relative;
-  margin-bottom: 24px;
-}
-.art > svg {
-  width: 112px;
-  height: 112px;
-  transform: rotate(-12deg);
-  stroke: #5f42dc;
-  fill: #997dff;
-  stroke-width: 1.5;
-  filter: drop-shadow(0 8px 6px #44278024);
-}
-.art span {
-  position: absolute;
-  top: 53%;
-  left: 55%;
-  background: #14bb89;
-  color: white;
-  border: 4px solid white;
-  border-radius: 50%;
-  padding: 7px;
+.welcome {
+  text-align: left;
 }
 .welcome h2 {
-  font-size: 22px;
-  margin-bottom: 8px;
+  margin: 8px 0;
 }
-.dots {
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-  margin: 22px;
-}
-.dots i {
-  width: 7px;
-  height: 7px;
-  background: var(--line);
-  border-radius: 9px;
-}
-.dots .on {
-  background: var(--accent);
-  width: 18px;
+.welcome p {
+  margin-bottom: 24px;
 }
 .welcome .link {
   margin-inline: auto;
@@ -608,37 +520,20 @@ main > div > input[type="date"] {
   .card {
     padding: 17px;
   }
-  .metrics button {
-    padding: 16px 12px;
-    gap: 8px;
-  }
-  .metrics .badge {
-    width: 38px;
-    height: 38px;
-  }
-  .metrics {
-    gap: 10px;
-  }
+
   .columns {
     gap: 14px;
-  }
-  .metrics small {
-    font-size: 12px;
   }
 }
 @media (max-width: 990px) {
   .columns {
     grid-template-columns: 1fr;
   }
-  .metrics {
-    grid-template-columns: 1fr 1fr;
-  }
+
   .agenda {
     grid-row: 1;
   }
-  .metrics button {
-    gap: 14px;
-  }
+
   .week button {
     max-width: 65px;
     width: 100%;
@@ -718,19 +613,7 @@ main > div > input[type="date"] {
     font-size: 13px;
     gap: 5px;
   }
-  .metrics {
-    margin-bottom: 14px;
-  }
-  .metrics button {
-    gap: 10px;
-    padding: 13px 10px;
-  }
-  .metrics b {
-    font-size: 22px;
-  }
-  .metrics small {
-    font-size: 11px;
-  }
+
   .card {
     border-radius: 15px;
   }
@@ -769,14 +652,6 @@ main > div > input[type="date"] {
   }
 }
 @media (max-width: 380px) {
-  .metrics .badge {
-    width: 30px;
-    height: 34px;
-  }
-  .metrics button {
-    gap: 5px;
-    padding: 10px 6px;
-  }
   .card {
     padding: 12px;
   }
@@ -798,5 +673,181 @@ main > div > input[type="date"] {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+main {
+  background: var(--card);
+  min-height: 100dvh;
+}
+aside {
+  background: var(--bg);
+}
+.term {
+  background: transparent;
+  border: 0;
+  padding-inline: 10px;
+}
+.brand img {
+  width: 30px;
+}
+.brand {
+  font-size: 20px;
+}
+nav button {
+  padding: 10px 13px;
+  font-weight: 500;
+}
+.heading {
+  margin-bottom: 20px;
+}
+.heading h1 {
+  font-size: 28px;
+}
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 0;
+  margin: -12px 0 38px;
+  color: var(--sub);
+}
+.summary button {
+  font-weight: 450;
+  font-size: 14px;
+  border-radius: 0;
+}
+.summary button + button:before {
+  content: "Â·";
+  margin-left: 10px;
+  color: var(--sub);
+}
+.overview {
+  gap: clamp(30px, 4vw, 72px);
+}
+.overview .card {
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+.overview .card > div:first-child {
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0;
+  min-height: 44px;
+}
+.overview .arrow {
+  border: none;
+}
+.ledgerRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26% 23%;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.ledgerRow:first-child {
+  padding: 14px 0 6px;
+}
+.ledgerRow > :last-child {
+  text-align: right;
+}
+.ledgerRow.course {
+  padding: 19px 0;
+  font-size: 15px;
+}
+.ledgerRow > span:nth-child(2) {
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 450;
+}
+.ledgerRow .track {
+  height: 4px;
+  margin: 5px 0 0;
+}
+.balance {
+  font-size: 14px;
+  font-weight: 520;
+}
+.balance.risk2,
+.balance.risk3 {
+  color: var(--text);
+}
+.dark .balance.risk2,
+.dark .balance.risk3 {
+  color: var(--risk);
+}
+.week i,
+.session i {
+  background: var(--accent);
+}
+.chosen i {
+  background: white;
+}
+.week i + i {
+  display: none;
+}
+.session i {
+  width: 2px;
+  background: var(--tone);
+  height: 34px;
+}
+.session {
+  padding: 16px 0;
+}
+.session b {
+  font-weight: 550;
+}
+footer {
+  text-align: left;
+  border-top: 1px solid var(--line);
+  margin-top: 36px;
+  padding-top: 18px;
+}
+@media (max-width: 760px) {
+  nav button {
+    padding-inline: 0;
+  }
+  .mobile.term {
+    padding-left: 0;
+    margin: 12px 0 6px;
+    color: var(--sub);
+  }
+  .heading h1 {
+    font-size: clamp(17px, 5.2vw, 22px);
+  }
+  .summary {
+    margin: -8px 0 26px;
+    gap: 4px 15px;
+  }
+  .summary button {
+    font-size: 12px;
+  }
+  .summary button + button:before {
+    display: none;
+  }
+  .overview {
+    gap: 28px;
+  }
+  .overview .card > div:first-child {
+    padding-bottom: 8px;
+    min-height: 36px;
+  }
+  .ledgerRow.course {
+    font-size: 14px;
+    padding: 14px 0;
+  }
+  .balance {
+    font-size: 13px;
+  }
+  .week {
+    padding: 12px 0;
+  }
+  .session {
+    padding: 12px 0;
+  }
+  .agenda .link.w-full {
+    padding-top: 10px;
   }
 }

@@ -12,9 +12,6 @@ import {
   Sun,
   ChevronRight,
   ChevronLeft,
-  CalendarClock,
-  Clock3,
-  TriangleAlert,
   ArrowRight,
   Pencil,
   X,
@@ -25,8 +22,6 @@ import {
   Upload,
   Bell,
   Archive,
-  ShieldCheck,
-  BookOpenCheck,
   ChevronDown,
 } from "lucide-react";
 import {
@@ -53,13 +48,7 @@ import "@fontsource-variable/inter/index.css";
 
 import "./style.css";
 const key = "yoklamatik-v1";
-const pages = [
-  "Genel Bakış",
-  "Derslerim",
-  "Takvim",
-  "İstatistikler",
-  "Ayarlar",
-];
+const pages = ["Bugün", "Derslerim", "Takvim", "İstatistikler", "Ayarlar"];
 const navigation = [
   LayoutDashboard,
   BookOpen,
@@ -337,7 +326,7 @@ function App() {
               {x.status
                 ? statuses[x.status] +
                   (x.missed > 0 ? " (" + x.missed + " sa.)" : "")
-                : "Yoklama al"}
+                : "Yoklama gir"}
             </small>
           </span>
           {x.status === 1 ? <Check className="good" /> : <ChevronRight />}
@@ -353,7 +342,7 @@ function App() {
       <div className="row">
         <h2>
           {page === 0
-            ? "Haftalık Program"
+            ? "Program"
             : fmt(focus, { month: "long", year: "numeric" })}
         </h2>
         <div className="flex items-center gap-1">
@@ -427,7 +416,9 @@ function App() {
       ) : daily.length ? (
         sessions(daily)
       ) : (
-        <p className="empty">Bu gün için planlanmış ders yok.</p>
+        <p className="empty">
+          {focus === today ? "Bugün ders yok." : "Ders yok."}
+        </p>
       )}
       {page === 0 ? (
         <button className="link w-full pt-5" onClick={() => go(2)}>
@@ -518,12 +509,7 @@ function App() {
       );
     });
   }
-  const summary = [
-    active.length,
-    events.filter((x) => x.s === today && x.status !== 4).length,
-    used,
-    atRisk.size,
-  ];
+  const count = events.filter((x) => x.s === today && x.status !== 4).length;
   const intro = () => {
     next(0);
     update({ intro: true });
@@ -579,12 +565,7 @@ function App() {
             </button>
           ))}
         </nav>
-        <div className="bottom">
-          {theme}
-          <p>
-            <ShieldCheck /> Verilerin bu cihazda
-          </p>
-        </div>
+        <div className="bottom">{theme}</div>
       </aside>
       <main>
         <div className="mobile row">
@@ -598,16 +579,12 @@ function App() {
         </button>
         <header className="row heading">
           <div>
-            <h1>{pages[page]}</h1>
-            <p>
-              {fmt(today, {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-                weekday: "long",
-              })}
-              {index > 0 ? " · Arşiv" : ""}
-            </p>
+            <h1>
+              {page === 0
+                ? fmt(today, { day: "numeric", month: "long", weekday: "long" })
+                : pages[page]}
+            </h1>
+            {index > 0 && <small>Arşiv</small>}
           </div>
           {page < 2 && (
             <button className="primary" onClick={addCourse}>
@@ -617,42 +594,33 @@ function App() {
           )}
         </header>
         {page === 0 && (
-          <div className="metrics">
-            {[BookOpen, CalendarClock, Clock3, TriangleAlert].map((Icon, i) => (
+          <div className="summary">
+            <button onClick={() => navigate(2)}>Bugün {count} ders</button>
+            <button onClick={() => navigate(1)}>
+              {active.length} aktif ders
+            </button>
+            <button
+              onClick={() => {
+                navigate(3);
+                filter(true);
+              }}
+            >
+              {used} saat devamsızlık
+            </button>
+            {atRisk.size > 0 && (
               <button
-                key={i}
-                className="card"
                 onClick={() => {
-                  navigate([1, 2, 3, 1][i]);
-                  onlyRisk(i === 3);
-                  filter(i === 2);
+                  navigate(1);
+                  onlyRisk(true);
                 }}
               >
-                <span className={"badge tone" + [0, 1, 3, 2][i]}>
-                  <Icon />
-                </span>
-                <span>
-                  <small>
-                    {
-                      [
-                        "Aktif ders",
-                        "Bugünkü dersler",
-                        "Devamsızlık",
-                        "Riskli ders",
-                      ][i]
-                    }
-                  </small>
-                  <b>
-                    {summary[i]}
-                    {i === 2 && <em> saat</em>}
-                  </b>
-                </span>
+                {atRisk.size} riskli ders
               </button>
-            ))}
+            )}
           </div>
         )}
         {page < 2 && (
-          <div className={page ? "" : "columns"}>
+          <div className={page ? "" : "columns overview"}>
             <section className="card">
               <div className="row mb-2">
                 <h2>
@@ -660,11 +628,11 @@ function App() {
                     ? risk
                       ? "Riskli dersler"
                       : "Tüm dersler"
-                    : "Devamsızlık Durumu"}
+                    : "Devamsızlık"}
                 </h2>
                 {page === 0 ? (
                   <button className="link" onClick={() => navigate(1)}>
-                    Tümü <ArrowRight />
+                    Derslerim <ChevronRight />
                   </button>
                 ) : risk ? (
                   <button className="link" onClick={() => onlyRisk(false)}>
@@ -676,18 +644,72 @@ function App() {
               </div>
               {!courses.length ? (
                 <div className="empty">
-                  <BookOpenCheck />
-                  <h3>İlk dersini ekle</h3>
-                  <p>Programını oluştur ve kalan hakkını takip et.</p>
-                  <button className="link" onClick={addCourse}>
-                    <Plus />
-                    Ders ekle
-                  </button>
+                  <p>Ders eklediğinde kalan hakkını burada görebilirsin.</p>
+                  {!index && (
+                    <button
+                      className="link"
+                      onClick={() =>
+                        update({ terms: [example(today), ...data.terms] })
+                      }
+                    >
+                      Örnek dönemi aç
+                    </button>
+                  )}
                 </div>
               ) : risk && !atRisk.size ? (
                 <p className="empty">Riskli aktif ders yok.</p>
-              ) : (
+              ) : page ? (
                 courseRows(risk ? rows.filter((r) => atRisk.has(r.c)) : rows)
+              ) : (
+                <div className="ledger">
+                  <div className="ledgerRow">
+                    <small>Ders</small>
+                    <small>Kullanılan</small>
+                    <small>Kalan</small>
+                  </div>
+                  {rows.map(({ c, p, level, used, left, limit }) => (
+                    <button
+                      className="ledgerRow course"
+                      key={c.id + c.parts.indexOf(p)}
+                      onClick={() => view(c.id)}
+                    >
+                      <span>
+                        {c.name}
+                        {c.parts.length > 1 && (
+                          <small>
+                            {p === c.parts[0] ? "Teori" : "Uygulama"}
+                          </small>
+                        )}
+                      </span>
+                      <span>
+                        {used} / {limit}{" "}
+                        <span className="track">
+                          <i
+                            className={"risk" + level}
+                            style={{
+                              width:
+                                (limit
+                                  ? Math.min(100, (100 * used) / limit)
+                                  : used
+                                    ? 100
+                                    : 0) + "%",
+                            }}
+                          />
+                        </span>
+                      </span>
+                      <span
+                        className={"balance risk" + level}
+                        title={levels[level]}
+                      >
+                        {left === 0
+                          ? "Sınırda"
+                          : left < 0
+                            ? -left + " sa. aşıldı"
+                            : left + " saat"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               )}
             </section>
             {!page && calendar}
@@ -937,36 +959,17 @@ function App() {
       {data.intro && (
         <Modal title="Yoklamatik" close={closeIntro}>
           <div className="welcome">
-            <div className="art">
-              <GraduationCap />
-              <span>
-                <Check />
-              </span>
-            </div>
-            <h2>
-              {
-                [
-                  "Dönemini planla",
-                  "Yoklamanı işaretle",
-                  "Kalan hakkını takip et",
-                ][step]
-              }
-            </h2>
+            <small>{step + 1} / 3</small>
+            <h2>{["Ders programı", "Yoklama", "Devamsızlık hakkı"][step]}</h2>
             <p>
               {
                 [
-                  "Ders günlerini ve devam kurallarını ekle. Haftalık programın otomatik oluşsun.",
+                  "Her ders için günü, saati ve zorunlu devam yüzdesini gir.",
                   "Takvimde dersine dokun. Kısmen katıldıysan yalnızca kaçırdığın saatleri gir.",
-                  "Renkli çubuklar kullandığın hakkı gösterir. Verilerin bu cihazda kalır. " +
-                    warning,
+                  "Kalan hakkını saat olarak görebilirsin. " + warning,
                 ][step]
               }
             </p>
-            <div className="dots">
-              {[0, 1, 2].map((i) => (
-                <i key={i} className={step === i ? "on" : ""} />
-              ))}
-            </div>
             <button
               className="primary w-full"
               onClick={() => (step === 2 ? closeIntro() : next(step + 1))}
@@ -984,7 +987,7 @@ function App() {
                   })
                 }
               >
-                Örnek dönemle keşfet
+                Örnek dönemi aç
               </button>
             )}
           </div>
