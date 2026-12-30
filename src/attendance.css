@@ -129,3 +129,61 @@
     min-width: 86px;
   }
 }
+
+.badge {
+  border-radius: 50%;
+  color: white;
+  padding: 2px;
+  stroke-width: 3;
+  pointer-events: none;
+}
+.badge.present {
+  background: #11844b;
+}
+.badge.absent {
+  background: #d52e42;
+}
+.badge.cancelledMark {
+  background: #ffca36;
+  color: #533905;
+}
+.badge.partial {
+  background: var(--sub);
+}
+.lesson .badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: min(18px, calc(100% - 3px));
+  max-width: 85%;
+}
+.lesson .badge + b {
+  padding-right: 14px;
+}
+.attendanceMenu button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.attendanceMenu button:disabled {
+  opacity: 0.5;
+}
+dialog:has(.attendanceMenu) h2 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .calendar:not(.single) .lesson .badge {
+    width: 14px;
+    height: min(14px, calc(100% - 3px));
+    right: 1px;
+    top: 1px;
+    padding: 1px;
+  }
+  .calendar:not(.single) .lesson:has(.badge) {
+    padding-top: 16px;
+  }
+  .calendar:not(.single) .lesson .badge + b {
+    padding-right: 0;
+  }
+}

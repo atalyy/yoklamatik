@@ -70,6 +70,7 @@ try {
   await click("Ders Programı");
   await click("Sonraki hafta");
   await lesson.click();
+  await click("Dersi düzenle");
   await field("Tekrar").selectOption("once");
   await field("Ders adı").fill("Bu haftaya özel");
   await save();
@@ -96,9 +97,11 @@ try {
   await save();
   assert(messages.some((m) => m.includes("çakışıyor")));
   await lesson.click();
+  await click("Dersi düzenle");
   await click("Bu dersi iptal et");
   await p.locator(".cancelled").waitFor();
   await p.locator(".cancelled").click();
+  await click("Dersi düzenle");
   await click("Telafi ekle");
   await p.locator("dialog select").first().selectOption("3");
   await save();
@@ -107,6 +110,7 @@ try {
   assert.equal(await p.locator(".lesson").count(), 2);
   await click("Önceki hafta");
   await p.locator(".cancelled").click();
+  await click("Dersi düzenle");
   await click("Sil");
   await click("Ayarlar");
   const download = async (name) => {

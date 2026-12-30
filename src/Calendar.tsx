@@ -1,5 +1,14 @@
 import { useState, useRef, type PointerEvent, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  Check,
+  X,
+  Ban,
+  CircleDot,
+} from "lucide-react";
+import { sessionMark } from "./tracking";
 import { iso, add, date, fmt, days, week } from "./model";
 import {
   colors,
@@ -111,12 +120,14 @@ export function Calendar({
   const first = showTime ? Math.min(low, now.getHours()) : low;
   const last = showTime ? Math.max(high, now.getHours() + 1) : high;
   const [drag, set] = useState<Drag>();
+  const dragged = useRef(false);
   const body = useRef<HTMLDivElement>(null);
   const hour = compact ? 66 : 72;
   const height = (last - first) * hour;
   const pos = (m: number) => (m / 60 - first) * hour;
   function begin(e: PointerEvent<HTMLButtonElement>, event: Event) {
     if (e.button !== 0) return;
+    dragged.current = false;
     e.currentTarget.setPointerCapture(e.pointerId);
     set({
       event,
@@ -224,6 +235,26 @@ export function Calendar({
                 ))}
                 {lanes(items.filter((x) => x.l.day === i)).map(
                   ({ event, col, count }) => {
+                    const mark = sessionMark(event, today);
+                    const badge =
+                      mark === "present"
+                        ? ([Check, "present", "Katıldım"] as const)
+                        : mark === "absent"
+                          ? ([X, "absent", "Katılmadım"] as const)
+                          : mark === "cancelled"
+                            ? ([
+                                Ban,
+                                "cancelledMark",
+                                "Ders iptal edildi",
+                              ] as const)
+                            : typeof mark === "number"
+                              ? ([
+                                  CircleDot,
+                                  "partial",
+                                  "Kısmen katıldım",
+                                ] as const)
+                              : undefined;
+                    const Icon = badge?.[0];
                     const l = event.l,
                       small = l.end - l.start < 55 || count > 1;
                     return (
@@ -259,6 +290,7 @@ export function Calendar({
                         onPointerUp={() => {
                           const l = drag?.preview;
                           set(undefined);
+                          dragged.current = !!l;
                           if (l) {
                             if (
                               l.start !== event.l.start ||
@@ -266,12 +298,21 @@ export function Calendar({
                               l.day !== i
                             )
                               move(event, l);
-                          } else open(event);
+                          }
                         }}
                         onClick={(e) => {
-                          if (e.detail === 0) open(event);
+                          // A touch click follows pointerup. Opening earlier can activate
+                          // a menu item under the finger with the same tap.
+                          if (!dragged.current || e.detail === 0) open(event);
                         }}
                       >
+                        {badge && Icon && (
+                          <Icon
+                            role="img"
+                            aria-label={badge[2]}
+                            className={"badge " + badge[1]}
+                          />
+                        )}
                         <b>
                           {l.cancelled
                             ? "İptal · "

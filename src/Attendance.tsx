@@ -1,8 +1,9 @@
 import { useState, useMemo } from "react";
-import { Check, X, Ban, RotateCcw } from "lucide-react";
-import { attendance, fmt, week } from "./model";
-import { clock, colors, type Period } from "./schedule";
-import { identity, report, record } from "./tracking";
+import { Check, X, Ban, RotateCcw, Pencil } from "lucide-react";
+import { attendance, fmt } from "./model";
+import { clock, colors, type Period, type Event } from "./schedule";
+import { Modal } from "./forms";
+import { identity, report, record, sessionMark } from "./tracking";
 import "./attendance.css";
 
 const num = (n: number) =>
@@ -12,15 +13,68 @@ const dateLabel = (d: string) =>
   fmt(d, { day: "numeric", month: "short", year: "numeric" });
 type Course = ReturnType<typeof report>["courses"][number];
 type Props = { term: Period; today: string; change: (t: Period) => boolean };
+export function AttendanceMenu({
+  event: e,
+  term,
+  today,
+  change,
+  close,
+  edit,
+}: Props & { event: Event; close: () => void; edit: () => void }) {
+  const mark = sessionMark(e, today);
+  const future = e.date > today;
+  function choose(action: Parameters<typeof record>[2]) {
+    if (change(record(term, e, action))) close();
+  }
+  return (
+    <Modal title={e.l.name} close={close}>
+      <p>
+        {dateLabel(e.date)} · {clock(e.l.start)} – {clock(e.l.end)}
+      </p>
+      {future && <small>Katılımı ders günü işaretleyebilirsin.</small>}
+      <div className="menu attendanceMenu">
+        <button
+          disabled={future}
+          aria-pressed={mark === "present"}
+          onClick={() => choose("present")}
+        >
+          <Check className="badge present" />
+          Katıldım
+        </button>
+        <button
+          disabled={future}
+          aria-pressed={mark === "absent"}
+          onClick={() => choose("absent")}
+        >
+          <X className="badge absent" />
+          Katılmadım
+        </button>
+        <button aria-pressed={e.l.cancelled} onClick={() => choose("cancel")}>
+          <Ban className="badge cancelledMark" />
+          {e.l.cancelled ? "İptali kaldır" : "Ders iptal edildi"}
+        </button>
+        <button onClick={() => choose("clear")}>
+          <RotateCcw />
+          Yoklamayı sıfırla
+        </button>
+        <button onClick={edit}>
+          <Pencil />
+          Dersi düzenle
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 function Card({ course: c, term, today, change }: Props & { course: Course }) {
   const [selected, select] = useState("");
   const e =
     c.sessions.find((s) => s.id === selected) ??
     c.sessions.filter((s) => s.date <= today).at(-1) ??
     c.sessions[0];
-  const mark = e?.slot.marks?.[week(e.date)];
+  const mark = e && sessionMark(e, today);
   const future = e?.date > today;
-  const cancelled = e?.l.cancelled;
+  const cancelled = mark === "cancelled";
   const status = cancelled
     ? "Ders iptal edildi"
     : future

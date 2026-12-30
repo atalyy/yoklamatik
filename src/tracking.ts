@@ -164,6 +164,11 @@ export function report(t: Period, today: string) {
     risk: courses.filter((c) => c.level >= 2).length,
   };
 }
+export function sessionMark(e: Event, today: string) {
+  if (e.l.cancelled) return "cancelled";
+  if (e.date <= today) return e.slot.marks?.[week(e.date)];
+}
+
 export function record(
   t: Period,
   e: Event,
@@ -179,7 +184,11 @@ export function record(
       const marks = { ...s.marks };
       if (action === "clear") delete marks[w];
       else marks[w] = action;
-      return { ...s, marks };
+      // Resetting a cancelled occurrence also clears its hidden prior mark.
+      const slot = e.l.cancelled
+        ? revise(s, w, { ...e.l, cancelled: false }, true)!
+        : s;
+      return { ...slot, marks };
     }),
   };
 }

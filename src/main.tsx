@@ -44,7 +44,7 @@ import { Calendar, Mini, seq } from "./Calendar";
 import { renderWeek, download } from "./export";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
-import { Attendance } from "./Attendance";
+import { Attendance, AttendanceMenu } from "./Attendance";
 import { prepare } from "./tracking";
 const pages = ["Ders Programı", "Yoklama", "Derslerim", "Ayarlar"];
 function read() {
@@ -74,6 +74,7 @@ function App({ seed }: { seed: State }) {
     [page, go] = useState(0),
     [focus, select] = useState(() => landing(seed.terms[seed.active])),
     [daily, mode] = useState(false),
+    [selectedEvent, open] = useState<Event>(),
     [draft, edit] = useState<Draft>(),
     [drag, ask] = useState<Draft>(),
     [modal, show] = useState(""),
@@ -165,7 +166,8 @@ function App({ seed }: { seed: State }) {
       single: makeup,
     });
   }
-  function open(e: Event) {
+  function editLesson(e: Event) {
+    open(undefined);
     edit({
       slot: e.slot,
       lesson: e.l,
@@ -574,6 +576,16 @@ function App({ seed }: { seed: State }) {
         )}
       </main>
 
+      {selectedEvent && (
+        <AttendanceMenu
+          event={selectedEvent}
+          term={term}
+          today={today}
+          change={change}
+          close={() => open(undefined)}
+          edit={() => editLesson(selectedEvent)}
+        />
+      )}
       {draft && (
         <Editor
           key={draft.slot?.id || "new"}
