@@ -1,527 +1,254 @@
-﻿/// <reference types="vite/client" />
-import { useEffect, useRef, useState, type ReactNode } from "react";
+/// <reference types="vite/client" />
+import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  LayoutDashboard,
-  BookOpen,
   CalendarDays,
-  ChartNoAxesColumn,
+  BookOpen,
   Settings,
-  Plus,
   Moon,
   Sun,
-  ChevronRight,
   ChevronLeft,
-  ArrowRight,
-  Pencil,
-  X,
-  GraduationCap,
-  Check,
-  CalendarPlus,
+  ChevronRight,
+  ChevronsUpDown,
+  Plus,
   Download,
+  Printer,
   Upload,
-  Bell,
-  Archive,
-  ChevronDown,
+  Check,
+  X,
+  Pencil,
+  MoreHorizontal,
 } from "lucide-react";
+import { iso, day, days, week, fmt, add } from "./model";
 import {
-  type Data,
-  type Session,
-  type Course,
-  add,
-  week,
-  date,
-  iso,
-  fmt,
-  days,
+  initial,
+  restore,
+  key,
+  schedule,
+  events,
+  resolve,
+  conflict,
+  revise,
   blank,
-  compute,
-  attendance,
-  statuses,
-  empty,
-  example,
-  fresh,
-  schema,
-} from "./model";
-import { Badge, Editor, Mark } from "./forms";
+  clock,
+  colors,
+  type State,
+  type Event,
+  type Period,
+  type Lesson,
+  type Slot,
+} from "./schedule";
+import { Editor, Modal, PeriodForm, type Draft } from "./forms";
+import { Calendar, Mini, seq } from "./Calendar";
+import { renderWeek, download } from "./export";
 import "@fontsource-variable/inter/index.css";
-
 import "./style.css";
-const key = "yoklamatik-v1";
-const pages = ["Bugün", "Derslerim", "Takvim", "İstatistikler", "Ayarlar"];
-const navigation = [
-  LayoutDashboard,
-  BookOpen,
-  CalendarDays,
-  ChartNoAxesColumn,
-  Settings,
-];
-const levels = ["Güvenli", "Yaklaşıyor", "Son haklar", "Sınır aşıldı"];
-const warning = "Kişisel takip içindir. Resmî yoklama kaydı yerine geçmez.";
-function download(file: string, data: string) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([data], {
-      type: file.endsWith("csv")
-        ? "text/csv;charset=utf-8"
-        : "application/json",
-    }),
-  );
-  a.download = file;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
-function csv(events: Session[]) {
-  download(
-    "yoklamatik-" + iso() + ".csv",
-    "\uFEFF" +
-      [
-        ["Tarih", "Ders", "Tür", "Saat", "Süre", "Durum", "Devamsızlık (saat)"],
-        ...events.map((x) => [
-          x.s,
-          x.c.name,
-          x.kind,
-          x.p.time,
-          x.p.hours,
-          statuses[x.status],
-          Math.max(0, x.missed),
-        ]),
-      ]
-        .map((row) =>
-          row
-            .map(
-              (v) =>
-                '"' +
-                String(v)
-                  .replace(/^[=+@-]/, "'$&")
-                  .replaceAll('"', '""') +
-                '"',
-            )
-            .join(";"),
-        )
-        .join("\r\n"),
-  );
-}
-let damaged = false;
+const pages = ["Ders Programı", "Derslerim", "Ayarlar"];
 function read() {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? schema.parse(JSON.parse(raw)) : fresh();
-  } catch {
-    damaged = true;
-    return fresh();
-  }
+  const raw =
+    localStorage.getItem(key) ?? localStorage.getItem("yoklamatik-v1");
+  const state = raw ? restore(JSON.parse(raw)) : initial();
+  if (!localStorage.getItem(key))
+    localStorage.setItem(key, JSON.stringify(state));
+  return state;
 }
-function Modal({
-  title,
-  close,
-  children,
-}: {
-  title: string;
-  close: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    ref.current?.showModal();
-  }, []);
-  return (
-    <dialog ref={ref} onCancel={close} aria-label={title}>
-      <header className="row mb-5">
-        <h2>{title}</h2>
-        <button aria-label="Kapat" onClick={close}>
-          <X />
-        </button>
-      </header>
-      {children}
-    </dialog>
-  );
+function landing(t: Period) {
+  const today = iso();
+  return t.from && today < t.from
+    ? t.from
+    : t.until && today > t.until
+      ? t.until
+      : today;
 }
-function App() {
-  const [data, set] = useState(read),
+const dateText = (s: string) =>
+  fmt(s, { day: "numeric", month: "short", year: "numeric" });
+function App({ seed }: { seed: State }) {
+  const [state, set] = useState(seed),
+    [now, tick] = useState(new Date()),
     [page, go] = useState(0),
-    [index, switchTerm] = useState(0),
-    [today, tick] = useState(() => iso()),
-    [focus, pick] = useState(today),
-    [month, monthly] = useState(false),
-    [edit, editor] = useState<Course>(),
-    [event, mark] = useState<Session>(),
-    [detail, view] = useState(""),
-    [modal, open] = useState(""),
-    [step, next] = useState(0),
-    [missOnly, filter] = useState(false),
-    [risk, onlyRisk] = useState(false);
-  const term = data.terms[index],
-    courses = term.courses;
-  const rows = courses.flatMap((c) =>
-    c.parts.map((p) => ({ ...compute(c, p, term.holidays), c, p })),
-  );
-  const events = rows
-    .flatMap((r) => r.events)
-    .sort((a, b) => (a.s + a.p.time).localeCompare(b.s + b.p.time));
-  const history = events
-    .filter((x) => x.status && !term.holidays[x.s])
-    .reverse();
-  const used = rows.reduce((a, r) => a + r.used, 0),
-    logged = rows.reduce((a, r) => a + r.logged, 0);
-  const selected = courses.find((c) => c.id === detail);
-  const active = courses.filter((c) => c.start <= today && today <= c.end);
-  const atRisk = new Set(
-    rows.filter((r) => r.level && active.includes(r.c)).map((r) => r.c),
-  );
-  const shown =
-    page === 0 || !month ? week(focus) : week(focus.slice(0, 8) + "01");
-  function update(patch: Partial<Data>) {
-    const d = { ...data, ...patch };
+    [focus, select] = useState(() => landing(seed.terms[seed.active])),
+    [daily, mode] = useState(false),
+    [draft, edit] = useState<Draft>(),
+    [drag, ask] = useState<Draft>(),
+    [modal, show] = useState(""),
+    [compact, resize] = useState(innerWidth <= 760),
+    [print, setPrint] = useState("");
+  const term = state.terms[state.active],
+    today = iso(now),
+    w = week(focus),
+    items = events(term, w);
+  const count = state.weekends ? 7 : 5;
+  const indices = daily ? [day(focus)] : seq(count);
+  const last = add(w, count - 1),
+    month = (s: string) => fmt(s, { month: "long" }),
+    year = (s: string) => s.slice(0, 4);
+  const heading = daily
+    ? dateText(focus)
+    : month(w) +
+      (year(w) !== year(last) ? " " + year(w) : "") +
+      (month(w) === month(last) ? "" : " – " + month(last)) +
+      " " +
+      year(last);
+  useEffect(() => {
+    const timer = setInterval(() => tick(new Date()), 15000);
+    const change = () => resize(innerWidth <= 760);
+    const sync = (e: StorageEvent) => {
+      if (e.key === key) location.reload();
+    };
+    const end = () => setPrint("");
+    window.addEventListener("storage", sync);
+    window.addEventListener("resize", change);
+    window.addEventListener("afterprint", end);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("resize", change);
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("afterprint", end);
+    };
+  }, []);
+  useEffect(() => {
+    if (print) {
+      const img = document.querySelector<HTMLImageElement>("#paper");
+      img
+        ?.decode()
+        .then(() => window.print())
+        .catch(() => setPrint(""));
+    }
+  }, [print]);
+  function update(patch: Partial<State>) {
     try {
-      if (damaged) throw Error();
-      localStorage.setItem(key, JSON.stringify(schema.parse(d)));
+      const d = schedule.parse({ ...state, ...patch });
+      localStorage.setItem(key, JSON.stringify(d));
       set(d);
       return true;
     } catch {
       alert(
-        "Kayıt yapılamadı. Depolama alanını, izinleri ve verileri kontrol edin.",
+        "Kayıt yapılamadı. Alanları ve tarayıcı depolama iznini kontrol et.",
       );
       return false;
     }
   }
-  function change(patch: Partial<typeof term>) {
+  function change(t: Period, patch: Partial<State> = {}) {
     return update({
-      terms: data.terms.map((t, i) =>
-        i === index ? { ...term, ...patch } : t,
-      ),
+      terms: state.terms.map((a, i) => (i === state.active ? t : a)),
+      ...patch,
     });
   }
-  function save(c: Course) {
-    if (
-      change({
-        courses: courses.some((k) => k.id === c.id)
-          ? courses.map((k) => (k.id === c.id ? c : k))
-          : [...courses, c],
-      })
-    )
-      editor(undefined);
-  }
-  function navigate(n: number) {
-    go(n);
-    pick(iso());
-    onlyRisk(false);
-    view("");
-    filter(false);
+  function navigate(i: number) {
+    go(i);
     window.scrollTo(0, 0);
   }
-  function select(i: number) {
-    switchTerm(i);
+  function jump(s: string) {
+    select(s);
     navigate(0);
-    open("");
+    if (day(s) >= 5 && !state.weekends) mode(true);
   }
-  function addCourse() {
-    const c = blank(today);
-    c.color = courses.length % 6;
-    if (courses.length) {
-      c.start = courses[0].start;
-      c.end = courses[0].end;
-      c.parts[0].day = courses[0].parts[0].day;
-    }
-    editor(c);
+  function step(direction: number) {
+    let s = add(focus, direction * (daily ? 1 : 7));
+    if (daily && !state.weekends) while (day(s) >= 5) s = add(s, direction);
+    select(s);
   }
-  useEffect(() => {
-    const id = setInterval(() => {
-      const s = iso();
-      if (s !== today) {
-        tick(s);
-        pick((f) => (f === today ? s : f));
-      }
-    }, 15000);
-    const reload = (e: StorageEvent) => {
-      if (e.key === key) location.reload();
-    };
-    window.addEventListener("storage", reload);
-    return () => {
-      clearInterval(id);
-      window.removeEventListener("storage", reload);
-    };
-  }, [today]);
-  useEffect(() => {
-    if (
-      !data.notify ||
-      !("Notification" in window) ||
-      Notification.permission !== "granted"
-    )
-      return;
-    const current = data.terms[0];
-    const upcoming =
-      index === 0
-        ? events
-        : current.courses.flatMap((c) =>
-            c.parts.flatMap((p) => compute(c, p, current.holidays).events),
-          );
-    function notify() {
-      for (const x of upcoming) {
-        const delta = +new Date(x.s + "T" + x.p.time) - Date.now();
-        const tag = x.c.id + x.s + x.p.time + x.kind;
-        if (
-          !x.status &&
-          delta > 0 &&
-          delta <= 600000 &&
-          !sessionStorage.getItem(tag)
-        ) {
-          sessionStorage.setItem(tag, "1");
-          const title = x.c.name + " · " + x.p.time;
-          if ("serviceWorker" in navigator)
-            navigator.serviceWorker
-              .getRegistration()
-              .then((r) =>
-                r
-                  ? r.showNotification(title, {
-                      body: "Dersin yaklaşıyor.",
-                      tag,
-                    })
-                  : void new Notification(title),
-              )
-              .catch(() => {});
-          else new Notification(title);
-        }
-      }
-    }
-    notify();
-    const id = setInterval(notify, 30000);
-    return () => clearInterval(id);
-  }, [data, index, today]);
-  async function toggle() {
-    if (data.notify) return update({ notify: false });
-    if (
-      !("Notification" in window) ||
-      (await Notification.requestPermission()) !== "granted"
-    )
-      return alert("Bildirim desteği veya izni yok.");
-    update({ notify: true });
-  }
-  function sessions(list: Session[]) {
-    return list.length ? (
-      list.map((x) => (
-        <button
-          className="session"
-          key={x.s + x.c.id + x.kind}
-          onClick={() => mark(x)}
-        >
-          <time>
-            {x.p.time}
-            <small>{x.p.hours} saat</small>
-          </time>
-          <i className={"tone" + x.c.color} />
-          <span className="grow text-left">
-            <b>{x.c.name}</b>
-            <small>
-              {list === daily
-                ? x.kind
-                : fmt(x.s, {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  }) +
-                  " · " +
-                  x.kind}{" "}
-              ·{" "}
-              {x.status
-                ? statuses[x.status] +
-                  (x.missed > 0 ? " (" + x.missed + " sa.)" : "")
-                : "Yoklama gir"}
-            </small>
-          </span>
-          {x.status === 1 ? <Check className="good" /> : <ChevronRight />}
-        </button>
-      ))
-    ) : (
-      <p className="empty">Gösterilecek kayıt yok.</p>
-    );
-  }
-  const daily = events.filter((x) => x.s === focus);
-  const calendar = (
-    <section className="card agenda">
-      <div className="row">
-        <h2>
-          {page === 0
-            ? "Program"
-            : fmt(focus, { month: "long", year: "numeric" })}
-        </h2>
-        <div className="flex items-center gap-1">
-          {focus !== today && (
-            <button className="link" onClick={() => pick(today)}>
-              Bugün
-            </button>
-          )}
-          {[-1, 1].map((n) => (
-            <button
-              key={n}
-              className="arrow"
-              aria-label={n < 0 ? "Önceki" : "Sonraki"}
-              onClick={() => {
-                if (page === 2 && month) {
-                  const d = date(focus);
-                  d.setDate(1);
-                  d.setMonth(d.getMonth() + n);
-                  pick(iso(d));
-                } else pick(add(focus, n * 7));
-              }}
-            >
-              {n < 0 ? <ChevronLeft /> : <ChevronRight />}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className={"week " + (page === 2 && month ? "month" : "")}>
-        {days.map((d) => (
-          <small key={d}>
-            {["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"][days.indexOf(d)]}
-          </small>
-        ))}
-        {Array.from({ length: page === 2 && month ? 42 : 7 }, (_, i) => {
-          const s = add(shown, i),
-            items = events.filter((x) => x.s === s && x.status !== 4);
-          return (
-            <button
-              key={s}
-              aria-label={s}
-              className={
-                (s === focus ? "chosen " : s === today ? "now " : "") +
-                (page === 2 && month && s.slice(0, 7) !== focus.slice(0, 7)
-                  ? "dim"
-                  : "")
-              }
-              onClick={() => pick(s)}
-            >
-              {date(s).getDate()}
-              <span>
-                {term.holidays[s]
-                  ? "★"
-                  : items
-                      .slice(0, 3)
-                      .map((x, j) => (
-                        <i key={j} className={"tone" + x.c.color} />
-                      ))}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="row pt-5 pb-2">
-        <h3>{today === focus ? "Bugün" : fmt(focus, { weekday: "long" })}</h3>
-        <small>
-          {fmt(focus, { day: "numeric", month: "long", year: "numeric" })}
-        </small>
-      </div>
-      {term.holidays[focus] ? (
-        <p className="empty">Tatil · {term.holidays[focus]}</p>
-      ) : daily.length ? (
-        sessions(daily)
-      ) : (
-        <p className="empty">
-          {focus === today ? "Bugün ders yok." : "Ders yok."}
-        </p>
-      )}
-      {page === 0 ? (
-        <button className="link w-full pt-5" onClick={() => go(2)}>
-          Takvimi aç <ArrowRight />
-        </button>
-      ) : (
-        <button
-          className="secondary mt-3"
-          onClick={() => {
-            const holidays = { ...term.holidays };
-            if (holidays[focus]) delete holidays[focus];
-            else {
-              const name = prompt("Tatil adı", "Resmî tatil")?.trim();
-              if (!name) return;
-              holidays[focus] = name;
-            }
-            change({ holidays });
-          }}
-        >
-          <CalendarPlus />
-          {term.holidays[focus] ? "Tatili kaldır" : "Tatil ekle"}
-        </button>
-      )}
-    </section>
-  );
-  function courseRows(list: typeof rows, graph = false) {
-    return list.map((r) => {
-      const { c, p, used, limit, left, level, logged } = r;
-      const value = graph
-        ? logged
-          ? ((logged - used) * 100) / logged
-          : 0
-        : limit
-          ? Math.min(100, (100 * used) / limit)
-          : used
-            ? 100
-            : 0;
-      return (
-        <button
-          key={c.id + c.parts.indexOf(p)}
-          className="course"
-          onClick={() => view(c.id)}
-        >
-          <Badge c={c} />
-          <span className="grow min-w-0">
-            <span className="row gap-2">
-              <b>
-                {c.name}
-                {c.parts.length > 1
-                  ? p === c.parts[0]
-                    ? " · Teori"
-                    : " · Uyg."
-                  : ""}
-              </b>
-              <strong className={"pill risk" + (graph ? 0 : level)}>
-                {graph
-                  ? attendance(logged, used)
-                  : left === 0
-                    ? "Sınırda"
-                    : levels[level]}
-              </strong>
-            </span>
-            {page === 1 && (
-              <small>
-                {days[p.day]} · {p.time} · {p.hours} saat · {c.teacher || "—"}
-              </small>
-            )}
-            <span className="track">
-              <i
-                className={"risk" + (graph ? 0 : level)}
-                style={{ width: value + "%" }}
-              />
-            </span>
-            <span className="row">
-              <small>
-                {graph
-                  ? logged - used + " / " + logged + " saat katılım"
-                  : used + " / " + limit + " saat kullanıldı"}
-              </small>
-              <small>
-                {graph
-                  ? used + " saat eksik"
-                  : Math.abs(left) + " saat " + (left < 0 ? "aşıldı" : "kaldı")}
-              </small>
-            </span>
-          </span>
-        </button>
-      );
+  function create(
+    d = daily || day(focus) < count ? day(focus) : 0,
+    m = 540,
+    makeup = false,
+  ) {
+    edit({
+      lesson: { ...blank(d, m, term.slots.length % colors.length), makeup },
+      single: makeup,
     });
   }
-  const count = events.filter((x) => x.s === today && x.status !== 4).length;
-  const intro = () => {
-    next(0);
-    update({ intro: true });
-  };
-  const closeIntro = () => update({ intro: false });
+  function open(e: Event) {
+    edit({
+      slot: e.slot,
+      lesson: e.l,
+      single: !!e.slot.once || Object.hasOwn(e.slot.exceptions, w),
+    });
+  }
+  function commit(
+    draft: Draft,
+    l: Lesson | null,
+    single: boolean,
+    extra: number[] = [],
+  ) {
+    const { slot } = draft;
+    const slots = term.slots.filter((s) => s !== slot);
+    const changed: Slot[] = [];
+    if (slot) {
+      const revision = revise(slot, w, l, single);
+      if (revision) changed.push(revision);
+    } else if (l)
+      for (const d of [l.day, ...extra])
+        changed.push({
+          id: crypto.randomUUID(),
+          base: { ...l, day: d },
+          once: single ? w : undefined,
+          exceptions: {},
+        });
+    for (const s of changed) {
+      if (l && !resolve(s, w, term)) {
+        alert("Bu gün dönem veya ders tarihleri dışında. Farklı bir gün seç.");
+        return;
+      }
+      const other =
+        l && !l.cancelled && conflict({ ...term, slots }, s, w, single);
+      if (
+        other &&
+        !confirm(
+          other.l.name +
+            " ile çakışıyor (" +
+            dateText(other.date) +
+            " " +
+            clock(other.l.start) +
+            "). Yine de kaydedilsin mi?",
+        )
+      )
+        return;
+      slots.push(s);
+    }
+    if (
+      change(
+        { ...term, slots },
+        {
+          intro: false,
+          weekends:
+            state.weekends || (!!l && [l.day, ...extra].some((d) => d > 4)),
+        },
+      )
+    ) {
+      edit(undefined);
+      ask(undefined);
+      if (l) select(add(w, l.day));
+    }
+  }
+  function savePeriod(t: Period) {
+    if (
+      modal === "new"
+        ? update({ terms: [t, ...state.terms], active: 0 })
+        : change(t)
+    ) {
+      show("");
+      jump(landing(t));
+    }
+  }
+  function exportWeek(asPrint: boolean) {
+    const img = renderWeek(
+      items,
+      w,
+      count,
+      term.name + "   /   " + dateText(w) + " – " + dateText(last),
+    );
+    if (asPrint) setPrint(img);
+    else download(img, "Yoklamatik-" + w + ".png");
+    show("");
+  }
   const theme = (
     <button
       aria-label="Tema değiştir"
-      onClick={() => update({ dark: !data.dark })}
+      onClick={() => update({ dark: !state.dark })}
     >
-      {data.dark ? <Sun /> : <Moon />}
-      <span>{data.dark ? "Açık" : "Koyu"} tema</span>
+      {state.dark ? <Sun /> : <Moon />}
+      <span>{state.dark ? "Açık" : "Koyu"} tema</span>
     </button>
   );
   const brand = (
@@ -530,31 +257,64 @@ function App() {
       Yoklamatik
     </div>
   );
-  if (damaged)
-    return (
-      <main>
-        Yerel veriler okunamadı. Üzerine yazılmadı. Tarayıcı depolama izinlerini
-        kontrol edin.{" "}
-        <button
-          onClick={() =>
-            download("kurtarma.json", localStorage.getItem(key) || "")
-          }
-        >
-          Ham veriyi indir
-        </button>
-      </main>
-    );
+  const switcher = (
+    <button className="term" onClick={() => show("terms")}>
+      <span>{term.name}</span>
+      <ChevronsUpDown />
+    </button>
+  );
+  const exports = (
+    <>
+      <button onClick={() => exportWeek(false)}>
+        <Download />
+        PNG indir
+      </button>
+      <button onClick={() => exportWeek(true)}>
+        <Printer />
+        Yazdır
+      </button>
+    </>
+  );
+  const weekends = (
+    <label className="toggle">
+      Hafta sonunu göster
+      <input
+        type="checkbox"
+        checked={state.weekends}
+        onChange={() => {
+          if (state.weekends && day(focus) > 4) select(w);
+          update({ weekends: !state.weekends });
+        }}
+      />
+    </label>
+  );
+  const addButton = (
+    <button className="primary" onClick={() => create()}>
+      <Plus />
+      Ders ekle
+    </button>
+  );
+  const list = term.slots
+    .map((slot) => {
+      const current = resolve(slot, w, term);
+      const l = current?.l ?? slot.base;
+      const target =
+        slot.once ??
+        (slot.from && add(w, l.day) < slot.from
+          ? week(slot.from)
+          : slot.until && add(w, l.day) > slot.until
+            ? week(slot.until)
+            : w);
+      return { slot, l, target, current };
+    })
+    .sort((a, b) => a.l.day - b.l.day || a.l.start - b.l.start);
   return (
-    <div className={data.dark ? "app dark" : "app"}>
+    <div className={"app" + (state.dark ? " dark" : "")}>
       <aside>
         {brand}
-        <button className="term" onClick={() => open("Dönemler")}>
-          <GraduationCap />
-          <span>{term.name}</span>
-          <ChevronDown />
-        </button>
+        {switcher}
         <nav>
-          {navigation.map((Icon, i) => (
+          {[CalendarDays, BookOpen, Settings].map((Icon, i) => (
             <button
               key={i}
               className={page === i ? "active" : ""}
@@ -565,437 +325,339 @@ function App() {
             </button>
           ))}
         </nav>
+        <Mini focus={focus} today={today} pick={jump} />
         <div className="bottom">{theme}</div>
       </aside>
       <main>
-        <div className="mobile row">
+        <div className="mobile">
           {brand}
-          {theme}
+          {switcher}
+          <button aria-label="Seçenekler" onClick={() => show("options")}>
+            <MoreHorizontal />
+          </button>
         </div>
-        <button className="mobile term" onClick={() => open("Dönemler")}>
-          <GraduationCap />
-          {term.name}
-          <ChevronDown />
-        </button>
-        <header className="row heading">
-          <div>
-            <h1>
-              {page === 0
-                ? fmt(today, { day: "numeric", month: "long", weekday: "long" })
-                : pages[page]}
-            </h1>
-            {index > 0 && <small>Arşiv</small>}
-          </div>
-          {page < 2 && (
-            <button className="primary" onClick={addCourse}>
-              <Plus />
-              Ders ekle
-            </button>
-          )}
-        </header>
-        {page === 0 && (
-          <div className="summary">
-            <button onClick={() => navigate(2)}>Bugün {count} ders</button>
-            <button onClick={() => navigate(1)}>
-              {active.length} aktif ders
-            </button>
-            <button
-              onClick={() => {
-                navigate(3);
-                filter(true);
-              }}
-            >
-              {used} saat devamsızlık
-            </button>
-            {atRisk.size > 0 && (
-              <button
-                onClick={() => {
-                  navigate(1);
-                  onlyRisk(true);
-                }}
-              >
-                {atRisk.size} riskli ders
-              </button>
-            )}
-          </div>
-        )}
-        {page < 2 && (
-          <div className={page ? "" : "columns overview"}>
-            <section className="card">
-              <div className="row mb-2">
-                <h2>
-                  {page
-                    ? risk
-                      ? "Riskli dersler"
-                      : "Tüm dersler"
-                    : "Devamsızlık"}
-                </h2>
-                {page === 0 ? (
-                  <button className="link" onClick={() => navigate(1)}>
-                    Derslerim <ChevronRight />
-                  </button>
-                ) : risk ? (
-                  <button className="link" onClick={() => onlyRisk(false)}>
-                    Tümünü göster
-                  </button>
-                ) : (
-                  <small>{courses.length} ders</small>
-                )}
+        {page === 0 ? (
+          <>
+            <header className="toolbar">
+              <div className="dateNav">
+                <button className="todayButton" onClick={() => jump(today)}>
+                  Bugün
+                </button>
+                <button
+                  aria-label={daily ? "Önceki gün" : "Önceki hafta"}
+                  onClick={() => step(-1)}
+                >
+                  <ChevronLeft />
+                </button>
+                <button
+                  aria-label={daily ? "Sonraki gün" : "Sonraki hafta"}
+                  onClick={() => step(1)}
+                >
+                  <ChevronRight />
+                </button>
+                <h1>{heading}</h1>
               </div>
-              {!courses.length ? (
-                <div className="empty">
-                  <p>Ders eklediğinde kalan hakkını burada görebilirsin.</p>
-                  {!index && (
+              <div className="tools">
+                <div className="tabs">
+                  {["Gün", "Hafta"].map((n, i) => (
                     <button
-                      className="link"
-                      onClick={() =>
-                        update({ terms: [example(today), ...data.terms] })
-                      }
+                      className={daily === (i === 0) ? "selected" : ""}
+                      key={n}
+                      onClick={() => {
+                        mode(i === 0);
+                        if (i === 1 && day(focus) > 4 && !state.weekends)
+                          update({ weekends: true });
+                      }}
                     >
-                      Örnek dönemi aç
-                    </button>
-                  )}
-                </div>
-              ) : risk && !atRisk.size ? (
-                <p className="empty">Riskli aktif ders yok.</p>
-              ) : page ? (
-                courseRows(risk ? rows.filter((r) => atRisk.has(r.c)) : rows)
-              ) : (
-                <div className="ledger">
-                  <div className="ledgerRow">
-                    <small>Ders</small>
-                    <small>Kullanılan</small>
-                    <small>Kalan</small>
-                  </div>
-                  {rows.map(({ c, p, level, used, left, limit }) => (
-                    <button
-                      className="ledgerRow course"
-                      key={c.id + c.parts.indexOf(p)}
-                      onClick={() => view(c.id)}
-                    >
-                      <span>
-                        {c.name}
-                        {c.parts.length > 1 && (
-                          <small>
-                            {p === c.parts[0] ? "Teori" : "Uygulama"}
-                          </small>
-                        )}
-                      </span>
-                      <span>
-                        {used} / {limit}{" "}
-                        <span className="track">
-                          <i
-                            className={"risk" + level}
-                            style={{
-                              width:
-                                (limit
-                                  ? Math.min(100, (100 * used) / limit)
-                                  : used
-                                    ? 100
-                                    : 0) + "%",
-                            }}
-                          />
-                        </span>
-                      </span>
-                      <span
-                        className={"balance risk" + level}
-                        title={levels[level]}
-                      >
-                        {left === 0
-                          ? "Sınırda"
-                          : left < 0
-                            ? -left + " sa. aşıldı"
-                            : left + " saat"}
-                      </span>
+                      {n}
                     </button>
                   ))}
                 </div>
-              )}
-            </section>
-            {!page && calendar}
-          </div>
-        )}
-        {page === 2 && (
-          <>
-            <div className="flex gap-2 mb-4">
-              {["Haftalık", "Aylık"].map((n, i) => (
                 <button
-                  className={month === !!i ? "primary" : "secondary"}
-                  key={n}
-                  onClick={() => monthly(!!i)}
+                  className="desktop"
+                  aria-label="Seçenekler"
+                  onClick={() => show("options")}
                 >
-                  {n}
+                  <MoreHorizontal />
                 </button>
-              ))}
-              <input
-                className="ml-auto"
-                type="date"
-                aria-label="Tarih"
-                value={focus}
-                onChange={(e) => e.target.value && pick(e.target.value)}
-              />
-            </div>
-            {calendar}
+                {addButton}
+              </div>
+            </header>
+            {state.intro && (
+              <div className="tip">
+                <span>
+                  Boş bir saate dokunarak ders ekle. Dersi taşımak için kutuyu,
+                  süresini değiştirmek için alt kenarını sürükle.
+                </span>
+                <button
+                  aria-label="İpucunu kapat"
+                  onClick={() => update({ intro: false })}
+                >
+                  <X />
+                </button>
+              </div>
+            )}
+            <Calendar
+              items={items}
+              now={now}
+              focus={focus}
+              indices={indices}
+              compact={compact}
+              open={open}
+              create={create}
+              choose={(s) => {
+                select(s);
+                mode(true);
+              }}
+              move={(e, l) => {
+                const d = { slot: e.slot, lesson: l, single: true };
+                if (e.slot.once) commit(d, l, true);
+                else ask(d);
+              }}
+            />
           </>
-        )}
-        {page === 3 && (
-          <div className="columns">
-            <section className="card">
-              <h2>Genel devam · {attendance(logged, used)}</h2>
-              <p>
-                {logged} saat işaretlendi · {used} saat devamsızlık
-              </p>
-              {courseRows(rows, true)}
-            </section>
-            <section className="card">
-              <h2>Yoklama geçmişi</h2>
-              <label className="flex gap-2 py-3">
-                <input
-                  type="checkbox"
-                  checked={missOnly}
-                  onChange={() => filter(!missOnly)}
-                />{" "}
-                Sadece devamsızlıklar
-              </label>
-              {sessions(history.filter((x) => !missOnly || x.missed > 0))}
-            </section>
+        ) : page === 1 ? (
+          <div className="page">
+            <header>
+              <h1>Derslerim</h1>
+              {addButton}
+            </header>
+            <p>
+              {term.name} · {term.slots.length} ders kaydı
+            </p>
+            {!list.length && <p className="notice">Henüz ders eklemedin.</p>}
+            {list.map(({ slot, l, target, current }) => (
+              <button
+                key={slot.id}
+                className="course"
+                onClick={() => {
+                  select(add(target, l.day));
+                  edit({
+                    slot,
+                    lesson: l,
+                    single:
+                      !!slot.once || Object.hasOwn(slot.exceptions, target),
+                  });
+                }}
+              >
+                <i style={{ background: colors[l.color] }} />
+                <span>
+                  <b>
+                    {l.name} {l.code && " · " + l.code}
+                  </b>
+                  <small>
+                    {[l.type, l.teacher, l.room].filter(Boolean).join(" · ")}
+                  </small>
+                  <small>
+                    {slot.once
+                      ? dateText(add(slot.once, l.day))
+                      : slot.from && slot.until
+                        ? dateText(slot.from) + " – " + dateText(slot.until)
+                        : "Her hafta"}
+                    {l.makeup
+                      ? " · Telafi"
+                      : current?.l.cancelled
+                        ? " · İptal"
+                        : !current
+                          ? " · Bu hafta yok"
+                          : ""}
+                  </small>
+                </span>
+                <span>
+                  {days[l.day]}
+                  <small>
+                    {clock(l.start)} – {clock(l.end)}
+                  </small>
+                </span>
+                <ChevronRight />
+              </button>
+            ))}
           </div>
-        )}
-        {page === 4 && (
-          <div className="columns">
-            <section className="card stack">
-              <h2>Tercihler</h2>
+        ) : (
+          <div className="page settings">
+            <h1>Ayarlar</h1>
+            <section>
+              <h2>Program</h2>
+              <button onClick={() => show("terms")}>
+                Dönemler · {term.name}
+                <ChevronRight />
+              </button>
+              {weekends}
               {theme}
-              <button onClick={toggle}>
-                <Bell />
-                Ders bildirimleri · {data.notify ? "Açık" : "Kapalı"}
+              <button
+                onClick={() => {
+                  update({ intro: true });
+                  navigate(0);
+                }}
+              >
+                İpucunu göster
               </button>
-              <p>
-                Desteklenen cihazlarda uygulama açıkken güncel dönemin
-                derslerinden 10 dakika önce hatırlatır. Arka planda gecikebilir.
-              </p>
-              <button onClick={() => open("Dönemler")}>
-                <Archive />
-                Dönemleri yönet
-              </button>
-              <button onClick={intro}>
-                <GraduationCap />
-                Tanıtımı göster
-              </button>
-              <h3>Ana ekrana yükle</h3>
-              <p>
-                iOS’ta Safari paylaşım menüsünden “Ana Ekrana Ekle”, Android’de
-                tarayıcı menüsünden “Uygulamayı yükle” seçeneğini kullan.
-              </p>
             </section>
-            <section className="card stack">
-              <h2>Verilerim</h2>
+            <section>
+              <h2>Haftalık program</h2>
+              {exports}
+              <p>Seçili hafta ve görünür günler kullanılır.</p>
+            </section>
+            <section>
+              <h2>Yedekleme</h2>
               <button
                 onClick={() =>
                   download(
-                    "yoklamatik-" + today + ".json",
-                    JSON.stringify(data),
+                    "data:application/json;charset=utf-8," +
+                      encodeURIComponent(JSON.stringify(state)),
+                    "Yoklamatik-" + today + ".json",
                   )
                 }
               >
                 <Download />
-                JSON yedeği indir
+                JSON indir
               </button>
-              <button
-                onClick={() => document.getElementById("restore")?.click()}
-              >
+              <button onClick={() => document.getElementById("file")?.click()}>
                 <Upload />
-                JSON yedeğini geri yükle
+                Yedeği geri yükle
               </button>
               <input
-                hidden
-                id="restore"
                 type="file"
+                hidden
+                id="file"
                 accept=".json"
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
                   e.target.value = "";
                   if (!f) return;
                   try {
-                    const d = schema.parse(JSON.parse(await f.text()));
+                    const data = restore(JSON.parse(await f.text()));
                     if (
                       confirm(
-                        "Tüm dönemler ve ayarlar yedekle değiştirilsin mi?",
-                      )
+                        "Mevcut programlar yedekteki dönemlerle değiştirilsin mi?",
+                      ) &&
+                      update(data)
                     ) {
-                      update({ ...d, notify: false });
-                      select(0);
+                      select(landing(data.terms[data.active]));
+                      navigate(0);
+                      mode(false);
                     }
                   } catch {
-                    alert("Geçersiz Yoklamatik yedeği.");
+                    alert("Geçersiz yedek.");
                   }
                 }}
               />
-              <button onClick={() => csv(history)}>
-                <Download />
-                Dönem geçmişini indir (CSV)
-              </button>
               <p>
-                Veriler yalnızca bu tarayıcıda saklanır. Site verilerini
-                silmeden veya cihaz değiştirmeden önce yedek al.
+                Verilerin bu tarayıcıda saklanır. Site verilerini silmeden önce
+                yedek al.
               </p>
-              <p>Üniversite sistemine bağlanılmaz. {warning}</p>
+            </section>
+            <section>
+              <h2>Ana ekrana ekle</h2>
+              <p>
+                iPhone’da Safari’nin paylaşım menüsünden “Ana Ekrana Ekle”,
+                Android’de Chrome menüsünden “Uygulamayı yükle” seçeneğini
+                kullan.
+              </p>
             </section>
           </div>
         )}
-        <footer>{warning}</footer>
       </main>
-      {modal && (
-        <Modal title={modal} close={() => open("")}>
-          <div className="stack">
-            {data.terms.map((t, i) => (
-              <div key={i} className="row">
-                <button onClick={() => select(i)}>
-                  {index === i && <Check />}
-                  {t.name} · {i ? "Arşiv" : "Güncel"}
-                </button>
-                <button
-                  aria-label="Dönemi düzenle"
-                  onClick={() => {
-                    const name = prompt("Dönem adı", t.name)?.trim();
-                    if (name)
-                      update({
-                        terms: data.terms.map((k, j) =>
-                          j === i ? { ...k, name } : k,
-                        ),
-                      });
-                  }}
-                >
-                  <Pencil />
-                </button>
-              </div>
-            ))}
+
+      {draft && (
+        <Editor
+          key={draft.slot?.id || "new"}
+          draft={draft}
+          w={w}
+          close={() => edit(undefined)}
+          commit={(l, single, extra) => commit(draft, l, single, extra)}
+          duplicate={(l, makeup) =>
+            edit({ lesson: { ...l, cancelled: false, makeup }, single: makeup })
+          }
+        />
+      )}
+      {drag && (
+        <Modal title="Programı güncelle" close={() => ask(undefined)}>
+          <p>
+            {drag.lesson.name} · {days[drag.lesson.day]}{" "}
+            {clock(drag.lesson.start)} – {clock(drag.lesson.end)}
+          </p>
+          <div className="menu">
+            <button onClick={() => commit(drag, drag.lesson, true)}>
+              Sadece bu hafta
+            </button>
+            <button onClick={() => commit(drag, drag.lesson, false)}>
+              Tüm haftalar
+            </button>
+          </div>
+        </Modal>
+      )}
+      {modal === "options" && (
+        <Modal title="Program seçenekleri" close={() => show("")}>
+          <div className="menu">
+            {weekends}
             <button
-              className="primary"
               onClick={() => {
-                const name = prompt(
-                  "Güncel dönem arşivlenecek. Yeni dönemin adı?",
-                )?.trim();
-                if (name && update({ terms: [empty(name), ...data.terms] }))
-                  select(0);
+                show("");
+                create(undefined, 540, true);
               }}
             >
               <Plus />
-              Yeni döneme geç
+              Telafi dersi ekle
             </button>
+            {exports}
           </div>
         </Modal>
       )}
-      {selected && !edit && !event && (
-        <Modal title={selected.name} close={() => view("")}>
-          <div className="row">
-            <p>
-              {selected.teacher} · {selected.start} – {selected.end}
-            </p>
-            <button className="link" onClick={() => editor(selected)}>
-              <Pencil />
-              Düzenle
-            </button>
-          </div>
-          {rows
-            .filter((r) => r.c === selected)
-            .map((r) => (
-              <p className="py-2" key={r.events[0].kind}>
-                {r.events[0].kind} · {r.total} saat · %{r.p.percent} devam ·{" "}
-                {r.limit} saat hak{r.p.manual !== null ? " (manuel)" : ""}
-              </p>
+      {modal === "terms" && (
+        <Modal title="Dönemler" close={() => show("")}>
+          <div className="menu">
+            {state.terms.map((t, i) => (
+              <div className="period" key={i}>
+                <button
+                  onClick={() => {
+                    update({ active: i });
+                    show("");
+                    mode(false);
+                    jump(landing(t));
+                  }}
+                >
+                  {i === state.active && <Check />}
+                  {t.name}
+                </button>
+                {i === state.active && (
+                  <button
+                    aria-label="Dönemi düzenle"
+                    onClick={() => show("period")}
+                  >
+                    <Pencil />
+                  </button>
+                )}
+              </div>
             ))}
-          <h3 className="mt-4">Yoklamalar</h3>
-          {sessions(
-            events
-              .filter((x) => x.c === selected && !term.holidays[x.s])
-              .sort(
-                (a, b) =>
-                  Math.abs(+date(a.s) - +date(today)) -
-                  Math.abs(+date(b.s) - +date(today)),
-              ),
-          )}
-        </Modal>
-      )}
-      {edit && (
-        <Modal
-          title={selected ? "Dersi düzenle" : "Ders ekle"}
-          close={() => editor(undefined)}
-        >
-          <Editor
-            initial={edit}
-            save={save}
-            remove={
-              selected
-                ? () => {
-                    if (
-                      confirm("Ders ve tüm yoklamaları silinsin mi?") &&
-                      change({ courses: courses.filter((c) => c !== selected) })
-                    ) {
-                      view("");
-                      editor(undefined);
-                    }
-                  }
-                : undefined
-            }
-          />
-        </Modal>
-      )}
-      {event && (
-        <Modal title={event.c.name} close={() => mark(undefined)}>
-          <Mark
-            event={event}
-            save={(h) => {
-              const c = structuredClone(event.c),
-                p = c.parts[event.c.parts.indexOf(event.p)];
-              if (h === undefined) delete p.marks[event.s];
-              else p.marks[event.s] = h;
-              save(c);
-              mark(undefined);
-            }}
-          />
-        </Modal>
-      )}
-      {data.intro && (
-        <Modal title="Yoklamatik" close={closeIntro}>
-          <div className="welcome">
-            <small>{step + 1} / 3</small>
-            <h2>{["Ders programı", "Yoklama", "Devamsızlık hakkı"][step]}</h2>
-            <p>
-              {
-                [
-                  "Her ders için günü, saati ve zorunlu devam yüzdesini gir.",
-                  "Takvimde dersine dokun. Kısmen katıldıysan yalnızca kaçırdığın saatleri gir.",
-                  "Kalan hakkını saat olarak görebilirsin. " + warning,
-                ][step]
-              }
-            </p>
-            <button
-              className="primary w-full"
-              onClick={() => (step === 2 ? closeIntro() : next(step + 1))}
-            >
-              {step === 2 ? "Başla" : "Devam"}
-              <ArrowRight />
+            <button className="primary" onClick={() => show("new")}>
+              <Plus />
+              Yeni dönem
             </button>
-            {!courses.length && !index && (
-              <button
-                className="link mt-4"
-                onClick={() =>
-                  update({
-                    intro: false,
-                    terms: [example(today), ...data.terms],
-                  })
-                }
-              >
-                Örnek dönemi aç
-              </button>
-            )}
           </div>
         </Modal>
       )}
+      {(modal === "new" || modal === "period") && (
+        <PeriodForm
+          initial={modal === "period" ? term : undefined}
+          close={() => show("terms")}
+          save={savePeriod}
+        />
+      )}
+      {print && <img id="paper" src={print} alt="Haftalık ders programı" />}
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const root = createRoot(document.getElementById("root")!);
+try {
+  root.render(<App seed={read()} />);
+} catch {
+  root.render(
+    <main>
+      Program açılamadı. Tarayıcının depolama iznini kontrol et. Mevcut kayıtlar
+      korunuyor.
+    </main>,
+  );
+}
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js");

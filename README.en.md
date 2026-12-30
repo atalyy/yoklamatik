@@ -2,40 +2,44 @@
 
 [Open the app](https://atalyy.github.io/yoklamatik/) · [Türkçe](README.md) · [MIT](LICENSE)
 
-A Turkish-language offline attendance tracker for university students. No account, paid API or backend is required. Yoklamatik does not connect to university systems or replace official attendance records.
+A Turkish weekly timetable for university students. It runs locally without an account or backend. The production app works offline after the first online load.
 
-![Desktop dashboard with sample data](screenshots/masaustu.png)
+![Sample timetable](screenshots/masaustu.png)
 
-[Mobile](screenshots/mobil.png) · [Monthly calendar in dark mode](screenshots/takvim.png)
+[Mobile week](screenshots/mobil.png) · [Dark day view](screenshots/gun.png)
 
-## Getting started
+## Scheduling
 
-Finish the introduction or explore a sample term. Start a new term from the term menu to archive the previous one. Add courses with weekly schedules and independent attendance requirements for lectures and practical sessions. Select a session to record attendance, absence, partial absence in hours or cancellation. Clear a record by selecting the unmarked option. Use the calendar to add holidays and Statistics to review and correct past entries.
+Click an empty slot to add a class. Selecting several weekdays creates independent recurring entries. Drag a class to move it or drag its lower edge to resize it in 15-minute steps. Click the block for exact times. Classes must end by midnight.
 
-## Calculation
+Choose a single week or the whole series when editing. Edits to other individual weeks survive a series update. Deleting a series removes all its exceptions. Cancellations apply only to that week. Click a cancelled class to undo the cancellation or schedule a one-off makeup. Conflicts trigger a warning before saving.
 
-Both term dates are inclusive. Cancellations and holidays reduce scheduled hours. Removing a holiday restores prior marks. The automatic allowance is the floor of scheduled hours multiplied by the permitted absence percentage. For example, 42 hours at 70% required attendance allow 12 missed hours. A manual allowance overrides this rule. Check your university’s policy.
+Select a date header for day view. Use the three-dot menu to show weekends, export PNG or print the selected week. Weekend visibility also applies to exported schedules. Select the term name to create or switch terms and set optional start and end dates.
 
-Usage turns yellow at 60% and orange at 80%. Reaching the exact limit is distinct from exceeding it, which turns the indicator red. Attendance percentages use only marked, non-cancelled hours.
+## Data and installation
 
-## Privacy and installation
+Settings lets you export all terms as unencrypted JSON. Restoring replaces the current schedule. There is no account sync. Back up before clearing browser data.
 
-Data stays in browser localStorage. There is no device sync. Export an unencrypted JSON backup of all terms before clearing site data. Restoring replaces existing data and disables notifications. CSV exports cover marked sessions in the selected term.
+Existing v0.1.0 courses are imported on first launch into a separate localStorage key. The original data stays untouched. The importer derives end times from weekly hours and caps them at midnight. Keep old JSON files for historical attendance data, which is outside the new schedule backup.
 
-After the initial online load the app works offline. Use Add to Home Screen in Safari on iOS or Install app in Chrome on Android. With permission, supported devices can show reminders ten minutes before current-term classes while the app is open. Background throttling may delay reminders. No notifications are scheduled while closed.
+On iPhone choose Add to Home Screen in Safari’s share sheet. On Android choose Install app from Chrome’s menu. Close all app tabs and reopen if a previous version is still cached.
 
 ## Development
 
-Use Node.js 24. The stack includes React, TypeScript, Vite, Tailwind CSS, Lucide and Zod.
+Use Node.js 24. The app uses React, TypeScript, Vite, Tailwind CSS, Lucide, Zod and Vitest.
 
 ```sh
 npm ci
 npm run dev
 npm test
 npm run build
-npm run preview
+npm run preview -- --port 4191
 ```
 
-With preview running, run `node check.mjs` in another terminal for Playwright checks using installed Chrome. This refreshes sample screenshots. The production build generates the service worker. Set the GitHub Pages source to GitHub Actions. Pushes to main run tests and build before deployment. Adjust base in vite.config.ts if you rename the repository.
+With preview running, run `npx playwright install chromium` then `node check.mjs` in a second terminal. The browser checks use an isolated profile and refresh the sample screenshots.
 
-The application is [MIT licensed](LICENSE). Inter is distributed under the [OFL](public/Inter-LICENSE.txt).
+The recurrence engine in `src/schedule.ts` resolves a series into dated sessions. A stable series ID plus the Monday of the week identifies each occurrence across moves and edits. Future attendance records can reference those IDs independently of the calendar view. The legacy model remains in `src/model.ts` for import and regression tests.
+
+Set GitHub Pages to GitHub Actions. Pushes to main run tests, build and deploy. Adjust Vite base if the repository name changes.
+
+Code is [MIT licensed](LICENSE). Inter is distributed under the [OFL](public/Inter-LICENSE.txt).

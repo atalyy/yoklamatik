@@ -2,43 +2,45 @@
 
 [Uygulamayı aç](https://atalyy.github.io/yoklamatik/) · [English](README.en.md) · [MIT](LICENSE)
 
-Üniversite öğrencileri için Türkçe, çevrimdışı çalışan kişisel devamsızlık takip uygulaması. Üyelik, sunucu veya ücretli API gerektirmez. Üniversitenin sistemine bağlanmaz ve resmî yoklama kaydı yerine geçmez.
+Yoklamatik üniversite öğrencileri için haftalık ders programıdır. Kayıt gerektirmez. Programlar tarayıcıda tutulur ve ilk çevrimiçi yüklemeden sonra internet olmadan açılabilir.
 
-![Örnek dönemle masaüstü paneli](screenshots/masaustu.png)
+![Örnek haftalık ders programı](screenshots/masaustu.png)
 
-[Telefon görünümü](screenshots/mobil.png) · [Koyu temada aylık takvim](screenshots/takvim.png)
+[Telefonda hafta](screenshots/mobil.png) · [Koyu temada gün](screenshots/gun.png)
 
-## Başlangıç
+## Programını oluştur
 
-1. Tanıtımı tamamla veya örnek dönemle keşfet. Kendi programına geçmek için dönem menüsünden yeni dönem başlat. Önceki dönemler arşivde kalır.
-2. **Ders ekle** ile dönem tarihlerini, haftalık günü, saati ve devam kuralını gir. Teori ve uygulama için bağımsız haftalık oturumlar tanımlayabilirsin.
-3. Günlük programdan veya takvimden oturumu seç. Tam, kısmi veya sıfır katılımı kaydet. Ders iptalini aynı yerden, resmî tatili takvimden ekle. İşareti kaldırmak için **Henüz işaretlenmedi** seçeneğini kullan.
-4. **İstatistikler** bölümünden geçmişi incele ve düzelt. **Ayarlar** üzerinden tüm dönemleri JSON olarak yedekle veya seçili dönemin işaretli kayıtlarını CSV olarak indir.
+- Boş bir saate dokun veya **Ders ekle** düğmesini kullan. Birden çok gün seçersen her gün için bağımsız bir ders kaydı oluşur.
+- Dersin kutusunu sürükleyerek gün ve saati, alt kenarını sürükleyerek süreyi değiştir. Sürükleme 15 dakikalık adımlarla çalışır. Kesin saat için kutuya dokun.
+- Haftalık bir dersi düzenlerken **Sadece bu hafta** veya **Tüm haftalar** seç. Diğer haftalarda önceden yaptığın özel değişiklikler korunur. Tüm haftalardan silme o dersin istisnalarını da siler.
+- İptal yalnızca seçili haftayı etkiler. İptal edilen derse dokunarak iptali kaldırabilir veya telafi ekleyebilirsin. Telafi tek seferliktir. Saatler çakışırsa kaydetmeden önce uyarı çıkar.
+- Bir gün başlığına dokunarak günlük görünüme geç. Üç nokta menüsünden hafta sonunu açabilir, seçili haftayı PNG olarak indirebilir veya yazdırabilirsin. Çıktı hafta sonu tercihine uyar.
+- Dönem adına dokunarak yeni dönem oluştur veya etkin dönemin tarihlerini düzenle. Tarihler boş bırakılırsa haftalık tekrarlar sınırsızdır. Tek oturum gece yarısından sonraya uzanamaz.
 
-## Hesaplama
+## Veriler ve kurulum
 
-Dönemin ilk ve son günleri dahildir. Tatiller ve iptaller planlanan saatlerden çıkarılır. Tatil kaldırılırsa o tarihteki önceki işaretler geri gelir. Otomatik hak, toplam saatin devam zorunluluğu dışında kalan yüzdesinin aşağı yuvarlanmasıyla bulunur. Örneğin 42 saat ve %70 devam için hak 12 saattir. Manuel saat sınırı girildiğinde bu değer kullanılır. Üniversitenin yönetmeliğini kontrol et.
+Ayarlar bölümünden tüm dönemlerin JSON yedeğini indir. Yedek şifrelenmez. Geri yükleme mevcut programları değiştirir. Cihazlar arasında eşitleme yoktur. Site verilerini silmeden önce yedek al.
 
-Kullanılan hak %60’ın altında yeşil, %60’tan itibaren sarı, %80’den itibaren turuncudur. Hak tam bittiğinde “Sınırda”, aşıldığında kırmızı “Sınır aşıldı” görünür. Genel devam oranı yalnızca işaretlenen ve iptal edilmeyen saatlere göre hesaplanır.
+Eski v0.1.0 programları ilk açılışta ayrı bir anahtara aktarılır. Eski kayıtlar değiştirilmez. Eski derslerde bitiş saati, başlangıca haftalık saat eklenerek en geç gece yarısı olacak şekilde hesaplanır. Önceki sürümün yoklama kayıtları yeni program yedeğine dahil değildir. Eski JSON dosyalarını sakla.
 
-## Cihaz ve gizlilik
-
-İlk çevrimiçi yüklemeden sonra çevrimdışı kullanılabilir. iOS Safari’de paylaşım menüsünden Ana Ekrana Ekle, Android Chrome’da menüden Uygulamayı yükle seçeneğini kullan. İzin verilen cihazlarda uygulama açıkken güncel dönemin dersleri için 10 dakika önceden bildirim verilir. Arka planda gecikme olabilir. Kapalıyken bildirim gönderilmez.
-
-Veriler tarayıcının localStorage alanında tutulur. Cihazlar arasında eşitlenmez. Site verilerini silmeden önce yedek al. JSON yedekleri şifrelenmez. Geri yükleme mevcut verilerin yerini alır ve bildirimleri kapatır.
+iPhone’da Safari paylaşım menüsünden **Ana Ekrana Ekle**, Android’de Chrome menüsünden **Uygulamayı yükle** seçeneğini kullan. Önceki sürümü görüyorsan açık uygulama sekmelerini kapatıp yeniden aç.
 
 ## Geliştirme
 
-React, TypeScript, Vite, Tailwind CSS, Lucide ve Zod kullanılır. Node.js 24 ile çalıştırın.
+Node.js 24, React, TypeScript, Vite, Tailwind CSS, Lucide, Zod ve Vitest.
 
 ```sh
 npm ci
 npm run dev
 npm test
 npm run build
-npm run preview
+npm run preview -- --port 4191
 ```
 
-Önizleme çalışırken ikinci terminalde `node check.mjs` ile kurulu Chrome üzerinde Playwright testlerini çalıştırabilirsiniz. Ekran görüntüleri örnek verilerle yenilenir. Servis çalışanı yalnızca üretim derlemesinde oluşturulur. GitHub Pages kaynağını GitHub Actions olarak seçin. main dalına gönderimler test ve derlemeden sonra yayınlanır. Depo adı değişirse vite.config.ts içindeki base yolunu güncelleyin.
+Önizleme açıkken ikinci terminalde `npx playwright install chromium` ve ardından `node check.mjs` çalıştır. Tarayıcı testi ayrı bir profilde örnek verilerle çalışır ve ekran görüntülerini yeniler.
 
-Uygulama [MIT](LICENSE), Inter yazı tipi [OFL](public/Inter-LICENSE.txt) lisanslıdır.
+`src/schedule.ts` haftalık kayıtları tarihlere dönüştürür. Her oturumun kimliği kalıcı kayıt kimliği ve haftanın pazartesi tarihinden oluşur. Haftaya özel değişikliklerde bu kimlik korunur. İleride yoklama kayıtları bu kimliğe bağlanabilir. Önceki veri modeli `src/model.ts` içinde aktarım ve geriye dönük testler için korunur.
+
+GitHub Pages kaynağı GitHub Actions olmalıdır. main dalına gönderim test, derleme ve yayını başlatır. Depo adı değişirse Vite base yolunu güncelle.
+
+Kod [MIT](LICENSE), Inter [OFL](public/Inter-LICENSE.txt) lisanslıdır.
